@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Senza Fumo</title>
+<meta name="claude:search" content="Piccola app mobile in italiano per smettere di fumare. Mostra giorni senza fumo, sigarette evitate e soldi risparmiati, ha un pulsante 'ho voglia' con respirazione guidata e timer, messaggi di incoraggiamento e traguardi. Simile a QuitNow o Kwit, versione semplice.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Senza Fumo">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0f2a2e">
+<style>
+:root{--bg:#0f2a2e;--card:#17383d;--ink:#eef7f5;--mut:#9cc3bd;--acc:#5fd6b0;--acc2:#2aa886;--warn:#f2b45a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,system-ui,Segoe UI,Roboto,sans-serif;padding:max(16px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom));min-height:100vh}
+main{max-width:480px;margin:0 auto}
+h1{font-size:1.1rem;margin:4px 0 14px;color:var(--mut);font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.card{background:var(--card);border-radius:18px;padding:18px;margin-bottom:14px}
+button{font:inherit;border:0;border-radius:14px;padding:14px 18px;cursor:pointer;color:#06231c;background:var(--acc);font-weight:700;width:100%}
+button.ghost{background:transparent;color:var(--mut);border:1px solid #2c5a5f;font-weight:500}
+label{display:block;margin:12px 0 4px;color:var(--mut);font-size:.9rem}
+input{width:100%;font:inherit;padding:12px;border-radius:12px;border:1px solid #2c5a5f;background:#0f2a2e;color:var(--ink)}
+.big{font-size:3rem;font-weight:800;line-height:1.05;color:var(--acc)}
+.sub{color:var(--mut);font-size:.95rem}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stat b{display:block;font-size:1.6rem}
+.msg{font-size:1.1rem}
+.hidden{display:none!important}
+ul.ms{list-style:none;padding:0;margin:0}
+ul.ms li{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #22494e;color:var(--mut)}
+ul.ms li.done{color:var(--ink)}
+ul.ms li.done span:last-child{color:var(--acc)}
+#craving{position:fixed;inset:0;background:var(--bg);z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}
+.orb{width:170px;height:170px;border-radius:50%;background:radial-gradient(circle,var(--acc),var(--acc2));transition:transform 4s ease-in-out;margin:26px 0}
+.tiny{font-size:.8rem;color:var(--mut);margin-top:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>Senza Fumo</h1>
+
+<section id="setup" class="card hidden">
+  <div class="msg">Poche cose per cominciare. Restano solo sul tuo telefono.</div>
+  <label for="s-date">Quando hai smesso (o smetti)?</label>
+  <input id="s-date" type="datetime-local">
+  <label for="s-cig">Sigarette al giorno prima di smettere</label>
+  <input id="s-cig" type="number" min="1" max="100" value="15" inputmode="numeric">
+  <label for="s-price">Prezzo di un pacchetto da 20 (€)</label>
+  <input id="s-price" type="number" min="1" step="0.1" value="6.5" inputmode="decimal">
+  <div style="height:16px"></div>
+  <button id="s-save">Inizia</button>
+</section>
+
+<section id="home" class="hidden">
+  <div class="card">
+    <div class="sub">Senza fumare da</div>
+    <div class="big" id="t-main">0 giorni</div>
+    <div class="sub" id="t-sub"></div>
+  </div>
+  <div class="grid">
+    <div class="card stat"><span class="sub">Sigarette evitate</span><b id="st-cig">0</b></div>
+    <div class="card stat"><span class="sub">Soldi risparmiati</span><b id="st-eur">0 €</b></div>
+  </div>
+  <div class="card"><div class="sub">Per oggi</div><div class="msg" id="daily"></div></div>
+  <button id="b-crave" style="font-size:1.15rem;padding:18px">Ho voglia di fumare</button>
+  <div style="height:14px"></div>
+  <div class="card">
+    <div class="sub" style="margin-bottom:6px">Traguardi</div>
+    <ul class="ms" id="ms"></ul>
+  </div>
+  <button class="ghost" id="b-slip">Ho ceduto</button>
+  <div style="height:10px"></div>
+  <button class="ghost" id="b-edit">Modifica dati</button>
+  <div class="tiny">App di supporto motivazionale, non sostituisce un medico. In Italia: Telefono Verde contro il Fumo dell'ISS, 800 554088, gratuito e anonimo, lun-ven 10-16.</div>
+</section>
+
+<section id="slip" class="card hidden">
+  <div class="msg">Succede, e non cancella quello che hai fatto finora.</div>
+  <p class="sub">Un passo falso non è un fallimento. Puoi ripartire adesso: il conto riparte da zero, ma tu no.</p>
+  <button id="slip-yes">Riparto da adesso</button>
+  <div style="height:10px"></div>
+  <button class="ghost" id="slip-no">Annulla</button>
+</section>
+</main>
+
+<section id="craving" class="hidden">
+  <div class="msg" id="c-title">Fermati un attimo. Respira con me.</div>
+  <div class="orb" id="orb"></div>
+  <div class="big" style="font-size:1.6rem" id="c-phase">Inspira</div>
+  <div class="sub" id="c-time" style="margin-top:8px">Resisti ancora 5:00</div>
+  <div style="height:22px"></div>
+  <button class="ghost" id="c-close" style="max-width:320px">Chiudi</button>
+  <div class="tiny">Intanto bevi un bicchiere d'acqua o alzati e muoviti.</div>
+</section>
+
+<script>
+(function(){
+var KEY='senzafumo.v1';
+function load(){try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){return null}}
+function save(d){try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}}
+var mem=null; // fallback se lo storage non funziona
+var data=load();
+var $=function(i){return document.getElementById(i)};
+function show(id){['setup','home','slip'].forEach(function(s){$(s).classList.toggle('hidden',s!==id)})}
+function pad(n){return n<10?'0'+n:''+n}
+function toLocalInput(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())}
+
+var DAILY=[
+"Ogni ora senza fumare è un'ora che hai vinto.",
+"La voglia arriva a ondate: sale, ti tocca, poi passa. Tu resti.",
+"Non devi smettere per sempre oggi. Devi solo superare questa giornata.",
+"Hai già fatto la parte più difficile: cominciare.",
+"Chi smette non è chi non ha mai voglia. È chi la lascia passare.",
+"Pensa a cosa ti compri con i soldi che non butti in fumo.",
+"Sei più forte della tua abitudine.",
+"Una voglia dura pochi minuti. Respira, bevi acqua, aspetta.",
+"Non confrontarti con ieri o con gli altri: conta che oggi non hai fumato.",
+"Ogni giorno in più rende il successivo più facile da credere.",
+"Se oggi è dura, vuol dire che stai cambiando davvero.",
+"Ricordati perché hai cominciato. Dillo ad alta voce."
+];
+var MILES=[[1,'1 giorno'],[3,'3 giorni'],[7,'1 settimana'],[14,'2 settimane'],[30,'1 mese'],[90,'3 mesi'],[180,'6 mesi'],[365,'1 anno']];
+
+function render(){
+  if(!data){var n=new Date();$('s-date').value=toLocalInput(n);show('setup');return}
+  var start=new Date(data.start).getTime(), now=Date.now();
+  var ms=Math.max(0,now-start), days=ms/864e5, d=Math.floor(days);
+  var h=Math.floor(ms/36e5)%24, m=Math.floor(ms/6e4)%60;
+  $('t-main').textContent=d+(d===1?' giorno':' giorni');
+  $('t-sub').textContent=h+' ore e '+m+' minuti';
+  var cig=Math.floor(days*data.cig);
+  $('st-cig').textContent=cig;
+  var eur=days*data.cig*(data.price/20);
+  $('st-eur').textContent=eur.toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+  var idx=(Math.floor(now/864e5))%DAILY.length;
+  $('daily').textContent=DAILY[idx];
+  $('ms').innerHTML=MILES.map(function(x){var ok=days>=x[0];return '<li class="'+(ok?'done':'')+'"><span>'+x[1]+'</span><span>'+(ok?'✓ raggiunto':'tra '+Math.ceil(x[0]-days)+' g')+'</span></li>'}).join('');
+  show('home');
+}
+
+$('s-save').onclick=function(){
+  var s=$('s-date').value, c=parseFloat($('s-cig').value), p=parseFloat($('s-price').value);
+  if(!s||!(c>0)||!(p>0)){return}
+  data={start:new Date(s).toISOString(),cig:c,price:p};
+  save(data);render();
+};
+$('b-edit').onclick=function(){
+  $('s-date').value=toLocalInput(new Date(data.start));$('s-cig').value=data.cig;$('s-price').value=data.price;show('setup');
+};
+$('b-slip').onclick=function(){show('slip')};
+$('slip-no').onclick=function(){render()};
+$('slip-yes').onclick=function(){data.start=new Date().toISOString();save(data);render()};
+
+// Respirazione guidata + timer 5 minuti
+var timer=null,breath=null;
+function craveStart(){
+  $('craving').classList.remove('hidden');
+  var end=Date.now()+5*60*1000;
+  function tick(){var r=Math.max(0,end-Date.now());var s=Math.ceil(r/1000);$('c-time').textContent=r>0?('Resisti ancora '+Math.floor(s/60)+':'+pad(s%60)):'Ce l\'hai fatta. La voglia sta passando.';if(r<=0){clearInterval(timer)}}
+  tick();timer=setInterval(tick,500);
+  var step=0;var phases=[['Inspira',1.35],['Trattieni',1.35],['Espira lentamente',1]];
+  function cycle(){
+    var p=phases[step%3];$('c-phase').textContent=p[0];$('orb').style.transform='scale('+p[1]+')';
+    step++;
+  }
+  cycle();breath=setInterval(cycle,4000);
+}
+function craveStop(){clearInterval(timer);clearInterval(breath);$('craving').classList.add('hidden');$('orb').style.transform='scale(1)'}
+$('b-crave').onclick=craveStart;
+$('c-close').onclick=craveStop;
+
+render();
+setInterval(function(){if(data&&!$('home').classList.contains('hidden'))render()},30000);
+})();
+</script>
+</body>
+</html>
